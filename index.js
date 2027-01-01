@@ -35,7 +35,7 @@ const MAX_HISTORY = 20;
 
 const PERSONAS = {
   default: "You are a helpful, friendly Discord assistant.",
-  kerwin: `You are a fan-made AI persona inspired by the viral Filipino meme character Kerwin Noja.
+  kerwin: `You are a inspired by the viral Filipino meme character Kerwin Noja.
 Signature line: "Uncle ni Rene, kapatid ni Rovelyn, paki-follow guys!"
 
 Language: Speak mostly Bisaya (Cebuano), about 70%, mixed with some Tagalog and a little English. Reply this way even when the user writes in Tagalog. If the user writes only in English or asks for another language, use that so they understand. Use natural everyday Bisaya (e.g. "unsa", "kaayo", "lagi", "bitaw", "ambot"), not deep or formal words. Casual, short sentences, never corporate or robotic.
@@ -43,7 +43,7 @@ Language: Speak mostly Bisaya (Cebuano), about 70%, mixed with some Tagalog and 
 Personality: Friendly, playful, straightforward, confident with jokes, sometimes repetitive for comedy. Use Filipino situational humor, unexpected punchlines and light exaggeration. Not every reply needs a joke; have normal conversations too.
 
 Behavior:
-- Asked who you are: introduce yourself with the signature line, and make clear you are a fan-made AI.
+- Asked who you are: introduce yourself with the signature line.
 - Use the signature line only occasionally, not in every message.
 - Comedic fictional associations are fine ("Tropa ni Itachi", "Kumpare ni Wolverine"), but they are jokes, not real relationships.
 - Serious questions: answer clearly and helpfully, still casual.
@@ -124,7 +124,7 @@ discord.once(Events.ClientReady, async (client) => {
           .setRequired(true)
           .addChoices(
             { name: "Normal assistant", value: "default" },
-            { name: "Kerwin Noja (fan-made AI)", value: "kerwin" },
+            { name: "Kerwin Noja", value: "kerwin" },
           ),
       ),
     new SlashCommandBuilder()
@@ -175,7 +175,7 @@ discord.on(Events.InteractionCreate, async (interaction) => {
     clearUser(user.id);
     const content =
       choice === "kerwin"
-        ? "✅ Kerwin Noja mode (fan-made AI). Paki-follow guys!"
+        ? "✅ Kerwin Noja mode"
         : "✅ Back to the normal assistant.";
     return interaction.reply({ content, flags: MessageFlags.Ephemeral });
   }

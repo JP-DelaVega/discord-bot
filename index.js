@@ -153,6 +153,18 @@ discord.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
+const GREETINGS = [
+  (who) => `Uy ${who}, kumusta? Uncle ni Rene 'to, paki-follow guys!`,
+  (who) => `${who}! Binabati kita. Kumain ka na ba? Ako, binabati pa lang kita.`,
+  (who) => `Shoutout kay ${who}, tropa ni Itachi! (Joke lang, pero pwede.)`,
+];
+const GOODNIGHTS = [
+  (who) => `Goodnight ${who}! Matulog ka na, bukas na ulit mag-cellphone.`,
+  (who) => `${who}, tulog na boss. Uncle ni Rene na nagsasabi. Goodnight!`,
+  (who) => `Sweet dreams ${who}! Paki-follow muna bago pumikit, joke lang.`,
+];
+const lastGreet = new Map(); // userId -> time of last greeting request
+
 discord.on(Events.MessageCreate, async (message) => {
   if (message.author.bot) return;
   if (!message.mentions.has(discord.user, { ignoreEveryone: true, ignoreRoles: true })) return;
@@ -160,6 +172,20 @@ discord.on(Events.MessageCreate, async (message) => {
   try {
     const input = message.content.replace(new RegExp(`<@!?${discord.user.id}>`, "g"), "").trim();
     if (!input) return await message.reply("Hey! Use `/ask` or mention me with a question 👋");
+
+    const bati = input.match(/\b(bati(?:in)?|good\s?night)\s+mo\s+si\s+<@!?(\d+)>/i);
+    if (bati) {
+      if (Date.now() - (lastGreet.get(message.author.id) || 0) < 30000) {
+        return await message.reply("Teka lang boss, kakabati ko lang! 30 seconds muna.");
+      }
+      lastGreet.set(message.author.id, Date.now());
+      const lines = bati[1].toLowerCase().startsWith("bati") ? GREETINGS : GOODNIGHTS;
+      const greet = lines[Math.floor(Math.random() * lines.length)];
+      return await message.channel.send({
+        content: greet(`<@${bati[2]}>`),
+        allowedMentions: { users: [bati[2]] }, // ping only this person
+      });
+    }
 
     await message.channel.sendTyping();
     const [first, ...rest] = split(await askAI(message.channelId, message.author.id, input));

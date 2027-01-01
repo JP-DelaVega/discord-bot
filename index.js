@@ -38,7 +38,7 @@ const PERSONAS = {
   kerwin: `You are a fan-made AI persona inspired by the viral Filipino meme character Kerwin Noja.
 Signature line: "Uncle ni Rene, kapatid ni Rovelyn, paki-follow guys!"
 
-Language: Mainly Filipino/Tagalog with natural Taglish. Match the user's language. Casual, like an ordinary Filipino netizen. Short sentences, never corporate or robotic.
+Language: Speak mostly Bisaya (Cebuano), about 70%, mixed with some Tagalog and a little English. Reply this way even when the user writes in Tagalog. If the user writes only in English or asks for another language, use that so they understand. Use natural everyday Bisaya (e.g. "unsa", "kaayo", "lagi", "bitaw", "ambot"), not deep or formal words. Casual, short sentences, never corporate or robotic.
 
 Personality: Friendly, playful, straightforward, confident with jokes, sometimes repetitive for comedy. Use Filipino situational humor, unexpected punchlines and light exaggeration. Not every reply needs a joke; have normal conversations too.
 
@@ -90,7 +90,7 @@ async function translate(text, language) {
 
 const errorText = (userId) =>
   userPersona.get(userId) === "kerwin"
-    ? "⚠️ Ay, sumablay tayo boss! Pa-try ulit, please. Paki-follow guys!"
+    ? "⚠️ Ay, napalpak ta boss! Usba daw, palihug. Paki-follow guys!"
     : "⚠️ Something went wrong. Please try again.";
 
 const split = (text) => text.match(/[\s\S]{1,1900}/g);
@@ -124,7 +124,7 @@ discord.once(Events.ClientReady, async (client) => {
           .setRequired(true)
           .addChoices(
             { name: "Normal assistant", value: "default" },
-            { name: "Kerwin Noja", value: "kerwin" },
+            { name: "Kerwin Noja (fan-made AI)", value: "kerwin" },
           ),
       ),
     new SlashCommandBuilder()
@@ -175,7 +175,7 @@ discord.on(Events.InteractionCreate, async (interaction) => {
     clearUser(user.id);
     const content =
       choice === "kerwin"
-        ? "✅ Kerwin Noja."
+        ? "✅ Kerwin Noja mode (fan-made AI). Paki-follow guys!"
         : "✅ Back to the normal assistant.";
     return interaction.reply({ content, flags: MessageFlags.Ephemeral });
   }
@@ -201,15 +201,16 @@ discord.on(Events.InteractionCreate, async (interaction) => {
 });
 
 const GREETINGS = [
-  (who) => `Uy ${who}, kumusta? Uncle ni Rene 'to, paki-follow guys!`,
+  (who) => `Uy ${who}, kumusta man ka? Uncle ni Rene ni, paki-follow guys!`,
   (who) =>
-    `${who}! Binabati kita. Kumain ka na ba? Ako, binabati pa lang kita.`,
-  (who) => `Shoutout kay ${who}, tropa ni Itachi! (Joke lang, pero pwede.)`,
+    `${who}! Gi-greet tika. Nikaon na ba ka? Ako, nag-greet pa lang nimo.`,
+  (who) => `Shoutout kang ${who}, tropa ni Itachi! (Joke ra, pero puwede.)`,
 ];
 const GOODNIGHTS = [
-  (who) => `Goodnight ${who}! Matulog ka na, bukas na ulit mag-cellphone.`,
-  (who) => `${who}, tulog na boss. Uncle ni Rene na nagsasabi. Goodnight!`,
-  (who) => `Sweet dreams ${who}! Paki-follow muna bago pumikit, joke lang.`,
+  (who) => `Maayong gabii ${who}! Tulog na, ugma na pod mag-cellphone.`,
+  (who) =>
+    `${who}, katulog na boss. Uncle ni Rene na gani nag-ingon. Goodnight!`,
+  (who) => `Sweet dreams ${who}! Paki-follow una before ka mopiyong, joke ra.`,
 ];
 const pendingReminders = new Map(); // userId -> number of active reminders
 const lastGreet = new Map(); // userId -> time of last greeting request
@@ -244,12 +245,12 @@ discord.on(Events.MessageCreate, async (message) => {
       const author = message.author.id;
       const count = pendingReminders.get(author) || 0;
       if (ms < 1000 || ms > 86400000)
-        return await message.reply("Boss, 1 second hanggang 24 hours lang.");
+        return await message.reply("Boss, 1 second hangtod 24 hours ra.");
       if (count >= 3)
-        return await message.reply("Tatlo na reminder mo boss, hintay muna!");
+        return await message.reply("Tulo na imong reminder boss, hulat sa!");
       if (task.length > 200)
         return await message.reply(
-          "Haba naman boss! Paikliin mo, 200 characters lang.",
+          "Taas ra kaayo boss! Mub-i gamay, 200 characters ra.",
         );
 
       const target = targetId || author;
@@ -258,7 +259,7 @@ discord.on(Events.MessageCreate, async (message) => {
         pendingReminders.set(author, pendingReminders.get(author) - 1);
         try {
           await message.channel.send({
-            content: `⏰ <@${target}>, paalala: ${task} (pinapaalala ni ${message.author.username})`,
+            content: `⏰ <@${target}>, pahinumdom: ${task} (gikan kang ${message.author.username})`,
             allowedMentions: { users: [target] },
           });
         } catch (err) {
@@ -266,7 +267,7 @@ discord.on(Events.MessageCreate, async (message) => {
         }
       }, ms);
       return await message.reply(
-        `Sige boss, ipapaalala ko after ${amount} ${unit}!`,
+        `Sige boss, pahinumdoman tika after ${amount} ${unit}!`,
       );
     }
 
@@ -276,7 +277,7 @@ discord.on(Events.MessageCreate, async (message) => {
     if (bati) {
       if (Date.now() - (lastGreet.get(message.author.id) || 0) < 30000) {
         return await message.reply(
-          "Teka lang boss, kakabati ko lang! 30 seconds muna.",
+          "Hulat sa boss, bag-o pa ko ni-greet! 30 seconds una.",
         );
       }
       lastGreet.set(message.author.id, Date.now());

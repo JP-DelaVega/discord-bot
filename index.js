@@ -124,7 +124,7 @@ discord.once(Events.ClientReady, async (client) => {
           .setRequired(true)
           .addChoices(
             { name: "Normal assistant", value: "default" },
-            { name: "Kerwin Noja (fan-made AI)", value: "kerwin" },
+            { name: "Kerwin Noja", value: "kerwin" },
           ),
       ),
     new SlashCommandBuilder()

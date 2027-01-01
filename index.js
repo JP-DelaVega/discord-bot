@@ -101,6 +101,20 @@ function clearUser(userId) {
   }
 }
 
+const lastPing = new Map(); // userId -> time of last AI-reply ping
+
+// People the requester tagged (not the bot), max 3, once every 30 seconds
+function taggedUsers(text, requesterId) {
+  const ids = [...new Set([...text.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]))]
+    .filter((id) => id !== discord.user.id)
+    .slice(0, 3);
+  if (!ids.length || Date.now() - (lastPing.get(requesterId) || 0) < 30000)
+    return [];
+  lastPing.set(requesterId, Date.now());
+  return ids;
+}
+const tags = (ids) => ids.map((id) => `<@${id}>`).join(" ");
+
 discord.once(Events.ClientReady, async (client) => {
   console.log(`✅ Logged in as ${client.user.tag}`);
 
@@ -194,6 +208,17 @@ discord.on(Events.InteractionCreate, async (interaction) => {
     const [first, ...rest] = split(response);
     await interaction.editReply(first);
     for (const chunk of rest) await interaction.followUp(chunk);
+
+    // Edited replies don't notify anyone, so tag in a new message
+    const ids =
+      commandName === "ask"
+        ? taggedUsers(options.getString("prompt"), user.id)
+        : [];
+    if (ids.length)
+      await interaction.followUp({
+        content: tags(ids),
+        allowedMentions: { users: ids },
+      });
   } catch (err) {
     console.error("Command error:", err);
     await interaction.editReply(errorText(user.id)).catch(() => {});
@@ -295,7 +320,15 @@ discord.on(Events.MessageCreate, async (message) => {
     const [first, ...rest] = split(
       await askAI(message.channelId, message.author.id, input),
     );
-    await message.reply(first);
+    const ids = taggedUsers(input, message.author.id);
+    if (ids.length) {
+      await message.reply({
+        content: `${tags(ids)}\n${first}`.slice(0, 2000),
+        allowedMentions: { users: ids, repliedUser: true },
+      });
+    } else {
+      await message.reply(first);
+    }
     for (const chunk of rest) await message.channel.send(chunk);
   } catch (err) {
     console.error("Message error:", err);

@@ -1,15 +1,31 @@
 require("dotenv").config();
 const http = require("http");
-const { Client, GatewayIntentBits, Events, REST, Routes, SlashCommandBuilder, MessageFlags } = require("discord.js");
+const {
+  Client,
+  GatewayIntentBits,
+  Events,
+  REST,
+  Routes,
+  SlashCommandBuilder,
+  MessageFlags,
+} = require("discord.js");
 const { GoogleGenAI } = require("@google/genai");
 
-http.createServer((req, res) => {
-  res.writeHead(200);
-  res.end("Bot is alive!");
-}).listen(process.env.PORT || 3000, () => console.log("✅ Keep-alive server running"));
+http
+  .createServer((req, res) => {
+    res.writeHead(200);
+    res.end("Bot is alive!");
+  })
+  .listen(process.env.PORT || 3000, () =>
+    console.log("✅ Keep-alive server running"),
+  );
 
 const discord = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
   allowedMentions: { parse: [], repliedUser: true }, // AI replies can't ping @everyone or roles
 });
 
@@ -54,7 +70,8 @@ async function askAI(channelId, userId, message) {
   const persona = userPersona.get(userId) || "default";
   let chat = chatSessions.get(key) || createChat(persona);
   const history = chat.getHistory();
-  if (history.length > MAX_HISTORY) chat = createChat(persona, history.slice(-MAX_HISTORY));
+  if (history.length > MAX_HISTORY)
+    chat = createChat(persona, history.slice(-MAX_HISTORY));
   chatSessions.set(key, chat);
   const result = await chat.sendMessage({ message });
   return result.text || "⚠️ No reply was generated. Try rephrasing.";
@@ -91,27 +108,49 @@ discord.once(Events.ClientReady, async (client) => {
     new SlashCommandBuilder()
       .setName("ask")
       .setDescription("Ask the AI anything")
-      .addStringOption((o) => o.setName("prompt").setDescription("Your question").setRequired(true)),
-    new SlashCommandBuilder().setName("reset").setDescription("Reset your conversation history"),
+      .addStringOption((o) =>
+        o.setName("prompt").setDescription("Your question").setRequired(true),
+      ),
+    new SlashCommandBuilder()
+      .setName("reset")
+      .setDescription("Reset your conversation history"),
     new SlashCommandBuilder()
       .setName("persona")
       .setDescription("Choose who you're chatting with")
       .addStringOption((o) =>
-        o.setName("character").setDescription("Persona").setRequired(true).addChoices(
-          { name: "Normal assistant", value: "default" },
-          { name: "Kerwin Noja (fan-made AI)", value: "kerwin" }
-        )
+        o
+          .setName("character")
+          .setDescription("Persona")
+          .setRequired(true)
+          .addChoices(
+            { name: "Normal assistant", value: "default" },
+            { name: "Kerwin Noja (fan-made AI)", value: "kerwin" },
+          ),
       ),
     new SlashCommandBuilder()
       .setName("translate")
       .setDescription("Translate text")
-      .addStringOption((o) => o.setName("text").setDescription("Text to translate").setRequired(true).setMaxLength(2000))
-      .addStringOption((o) => o.setName("language").setDescription("e.g. English, Tagalog, Japanese").setRequired(true).setMaxLength(40)),
+      .addStringOption((o) =>
+        o
+          .setName("text")
+          .setDescription("Text to translate")
+          .setRequired(true)
+          .setMaxLength(2000),
+      )
+      .addStringOption((o) =>
+        o
+          .setName("language")
+          .setDescription("e.g. English, Tagalog, Japanese")
+          .setRequired(true)
+          .setMaxLength(40),
+      ),
   ].map((c) => c.toJSON());
 
   try {
     const rest = new REST().setToken(process.env.DISCORD_TOKEN);
-    await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
+    await rest.put(Routes.applicationCommands(client.user.id), {
+      body: commands,
+    });
     console.log("✅ Slash commands registered!");
   } catch (err) {
     console.error("Failed to register commands:", err);
@@ -124,16 +163,20 @@ discord.on(Events.InteractionCreate, async (interaction) => {
 
   if (commandName === "reset") {
     clearUser(user.id);
-    return interaction.reply({ content: "🔄 Conversation reset!", flags: MessageFlags.Ephemeral });
+    return interaction.reply({
+      content: "🔄 Conversation reset!",
+      flags: MessageFlags.Ephemeral,
+    });
   }
 
   if (commandName === "persona") {
     const choice = options.getString("character");
     userPersona.set(user.id, choice);
     clearUser(user.id);
-    const content = choice === "kerwin"
-      ? "✅ Kerwin Noja mode (fan-made AI). Paki-follow guys!"
-      : "✅ Back to the normal assistant.";
+    const content =
+      choice === "kerwin"
+        ? "✅ Kerwin Noja mode (fan-made AI). Paki-follow guys!"
+        : "✅ Back to the normal assistant.";
     return interaction.reply({ content, flags: MessageFlags.Ephemeral });
   }
 
@@ -141,9 +184,13 @@ discord.on(Events.InteractionCreate, async (interaction) => {
 
   try {
     await interaction.deferReply();
-    const response = commandName === "ask"
-      ? await askAI(channelId, user.id, options.getString("prompt"))
-      : await translate(options.getString("text"), options.getString("language"));
+    const response =
+      commandName === "ask"
+        ? await askAI(channelId, user.id, options.getString("prompt"))
+        : await translate(
+            options.getString("text"),
+            options.getString("language"),
+          );
     const [first, ...rest] = split(response);
     await interaction.editReply(first);
     for (const chunk of rest) await interaction.followUp(chunk);
@@ -155,7 +202,8 @@ discord.on(Events.InteractionCreate, async (interaction) => {
 
 const GREETINGS = [
   (who) => `Uy ${who}, kumusta? Uncle ni Rene 'to, paki-follow guys!`,
-  (who) => `${who}! Binabati kita. Kumain ka na ba? Ako, binabati pa lang kita.`,
+  (who) =>
+    `${who}! Binabati kita. Kumain ka na ba? Ako, binabati pa lang kita.`,
   (who) => `Shoutout kay ${who}, tropa ni Itachi! (Joke lang, pero pwede.)`,
 ];
 const GOODNIGHTS = [
@@ -163,23 +211,78 @@ const GOODNIGHTS = [
   (who) => `${who}, tulog na boss. Uncle ni Rene na nagsasabi. Goodnight!`,
   (who) => `Sweet dreams ${who}! Paki-follow muna bago pumikit, joke lang.`,
 ];
+const pendingReminders = new Map(); // userId -> number of active reminders
 const lastGreet = new Map(); // userId -> time of last greeting request
 
 discord.on(Events.MessageCreate, async (message) => {
   if (message.author.bot) return;
-  if (!message.mentions.has(discord.user, { ignoreEveryone: true, ignoreRoles: true })) return;
+  if (
+    !message.mentions.has(discord.user, {
+      ignoreEveryone: true,
+      ignoreRoles: true,
+    })
+  )
+    return;
 
   try {
-    const input = message.content.replace(new RegExp(`<@!?${discord.user.id}>`, "g"), "").trim();
-    if (!input) return await message.reply("Hey! Use `/ask` or mention me with a question 👋");
+    const input = message.content
+      .replace(new RegExp(`<@!?${discord.user.id}>`, "g"), "")
+      .trim();
+    if (!input)
+      return await message.reply(
+        "Hey! Use `/ask` or mention me with a question 👋",
+      );
 
-    const bati = input.match(/\b(bati(?:in)?|good\s?night)\s+mo\s+si\s+<@!?(\d+)>/i);
+    const remind = input.match(
+      /^in\s+(\d+)\s*(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)\s+remind\s+(me|<@!?(\d+)>)\s+(?:to\s+)?([\s\S]+)$/i,
+    );
+    if (remind) {
+      const [, amount, unit, , targetId, task] = remind;
+      const ms =
+        Number(amount) *
+        { s: 1000, m: 60000, h: 3600000 }[unit[0].toLowerCase()];
+      const author = message.author.id;
+      const count = pendingReminders.get(author) || 0;
+      if (ms < 1000 || ms > 86400000)
+        return await message.reply("Boss, 1 second hanggang 24 hours lang.");
+      if (count >= 3)
+        return await message.reply("Tatlo na reminder mo boss, hintay muna!");
+      if (task.length > 200)
+        return await message.reply(
+          "Haba naman boss! Paikliin mo, 200 characters lang.",
+        );
+
+      const target = targetId || author;
+      pendingReminders.set(author, count + 1);
+      setTimeout(async () => {
+        pendingReminders.set(author, pendingReminders.get(author) - 1);
+        try {
+          await message.channel.send({
+            content: `⏰ <@${target}>, paalala: ${task} (pinapaalala ni ${message.author.username})`,
+            allowedMentions: { users: [target] },
+          });
+        } catch (err) {
+          console.error("Reminder error:", err);
+        }
+      }, ms);
+      return await message.reply(
+        `Sige boss, ipapaalala ko after ${amount} ${unit}!`,
+      );
+    }
+
+    const bati = input.match(
+      /\b(bati(?:in)?|good\s?night)\s+mo\s+si\s+<@!?(\d+)>/i,
+    );
     if (bati) {
       if (Date.now() - (lastGreet.get(message.author.id) || 0) < 30000) {
-        return await message.reply("Teka lang boss, kakabati ko lang! 30 seconds muna.");
+        return await message.reply(
+          "Teka lang boss, kakabati ko lang! 30 seconds muna.",
+        );
       }
       lastGreet.set(message.author.id, Date.now());
-      const lines = bati[1].toLowerCase().startsWith("bati") ? GREETINGS : GOODNIGHTS;
+      const lines = bati[1].toLowerCase().startsWith("bati")
+        ? GREETINGS
+        : GOODNIGHTS;
       const greet = lines[Math.floor(Math.random() * lines.length)];
       return await message.channel.send({
         content: greet(`<@${bati[2]}>`),
@@ -188,7 +291,9 @@ discord.on(Events.MessageCreate, async (message) => {
     }
 
     await message.channel.sendTyping();
-    const [first, ...rest] = split(await askAI(message.channelId, message.author.id, input));
+    const [first, ...rest] = split(
+      await askAI(message.channelId, message.author.id, input),
+    );
     await message.reply(first);
     for (const chunk of rest) await message.channel.send(chunk);
   } catch (err) {

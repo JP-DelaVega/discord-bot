@@ -175,7 +175,7 @@ discord.on(Events.InteractionCreate, async (interaction) => {
     clearUser(user.id);
     const content =
       choice === "kerwin"
-        ? "✅ Kerwin Noja mode (fan-made AI). Paki-follow guys!"
+        ? "✅ Kerwin Noja."
         : "✅ Back to the normal assistant.";
     return interaction.reply({ content, flags: MessageFlags.Ephemeral });
   }
